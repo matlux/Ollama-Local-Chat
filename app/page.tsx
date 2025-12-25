@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type ChatMessage = {
   role: "system" | "user" | "assistant";
@@ -16,6 +16,7 @@ const DEFAULT_MODEL = "llama3.1";
 
 export default function Home() {
   const [model, setModel] = useState(DEFAULT_MODEL);
+  const [models, setModels] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [status, setStatus] = useState("Ready");
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -26,6 +27,7 @@ export default function Home() {
     }
   ]);
   const [isSending, setIsSending] = useState(false);
+  const [isLoadingModels, setIsLoadingModels] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const cleanedMessages = useMemo(
@@ -78,6 +80,31 @@ export default function Home() {
     }
   };
 
+  const loadModels = async () => {
+    setIsLoadingModels(true);
+    try {
+      const response = await fetch("/api/models");
+      const data = (await response.json()) as { models?: string[]; error?: string };
+      if (!response.ok || data.error || !data.models) {
+        throw new Error(data.error || "Failed to load models.");
+      }
+      setModels(data.models);
+      if (!data.models.includes(model) && data.models.length > 0) {
+        setModel(data.models[0]);
+      }
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : "Could not load models."
+      );
+    } finally {
+      setIsLoadingModels(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadModels();
+  }, []);
+
   return (
     <>
       <h1>Ollama Local Chat</h1>
@@ -89,12 +116,30 @@ export default function Home() {
       <section className="panel">
         <div className="toolbar">
           <label htmlFor="model">Model</label>
-          <input
+          <select
             id="model"
             value={model}
             onChange={(event) => setModel(event.target.value)}
-            placeholder="llama3.1"
-          />
+            disabled={isLoadingModels || models.length === 0}
+          >
+            {models.length === 0 ? (
+              <option value={DEFAULT_MODEL}>No models found</option>
+            ) : (
+              models.map((modelName) => (
+                <option key={modelName} value={modelName}>
+                  {modelName}
+                </option>
+              ))
+            )}
+          </select>
+          <button
+            type="button"
+            className="ghost"
+            onClick={loadModels}
+            disabled={isLoadingModels}
+          >
+            {isLoadingModels ? "Refreshing" : "Refresh"}
+          </button>
           <span className="status">{status}</span>
         </div>
 

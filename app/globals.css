@@ -137,6 +137,29 @@ p.lead {
   font-size: 0.95rem;
 }
 
+.toolbar select {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  font-size: 0.95rem;
+  background: #fff;
+  min-width: 200px;
+}
+
+.toolbar .ghost {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: #5b4632;
+  cursor: pointer;
+}
+
+.toolbar .ghost:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .status {
   font-size: 0.9rem;
   color: #7a6045;
