@@ -3,12 +3,14 @@ type TagsResponse = {
   error?: string;
 };
 
+export const dynamic = "force-dynamic";
+
 const DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434";
 
 export async function GET() {
   try {
     const host = process.env.OLLAMA_HOST || DEFAULT_OLLAMA_HOST;
-    const upstream = await fetch(`${host}/api/tags`);
+    const upstream = await fetch(`${host}/api/tags`, { cache: "no-store" });
     const payload = (await upstream.json()) as TagsResponse;
 
     if (!upstream.ok || payload.error || !payload.models) {

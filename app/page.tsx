@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeHighlight from "rehype-highlight";
 
 type ChatMessage = {
   role: "system" | "user" | "assistant";
@@ -145,8 +148,16 @@ export default function Home() {
 
         <div className="chat-window" ref={scrollRef}>
           {cleanedMessages.map((message, index) => (
-            <div key={`${message.role}-${index}`} className={`message ${message.role}`}>
-              {message.content}
+            <div
+              key={`${message.role}-${index}`}
+              className={`message ${message.role}`}
+            >
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeHighlight]}
+              >
+                {message.content}
+              </ReactMarkdown>
             </div>
           ))}
         </div>

@@ -63,6 +63,49 @@ p.lead {
   white-space: pre-wrap;
 }
 
+.message :is(p, ul, ol, pre, blockquote, table) {
+  margin: 0 0 12px;
+}
+
+.message :is(ul, ol) {
+  padding-left: 20px;
+}
+
+.message :is(h1, h2, h3, h4) {
+  margin: 12px 0 8px;
+  font-weight: 700;
+}
+
+.message table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.message th,
+.message td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.message pre {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #191613;
+  color: #f9f2e7;
+  overflow-x: auto;
+}
+
+.message code {
+  font-family: "SF Mono", "Roboto Mono", "Menlo", monospace;
+  font-size: 0.9rem;
+}
+
+.message pre code {
+  color: inherit;
+}
+
 .message.user {
   align-self: flex-end;
   background: #fff0e0;
