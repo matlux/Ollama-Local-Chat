@@ -156,6 +156,12 @@ export default function Home() {
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder="Ask something..."
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                event.preventDefault();
+                void sendMessage();
+              }
+            }}
           />
           <button onClick={sendMessage} disabled={isSending}>
             {isSending ? "Sending" : "Send"}
