@@ -11,11 +11,14 @@ type ChatMessage = {
 };
 
 type ChatResponse = {
-  message?: ChatMessage;
+  response?: string;
+  context?: number[];
   error?: string;
 };
 
 const DEFAULT_MODEL = "llama3.1";
+const SYSTEM_PROMPT =
+  "You are a helpful assistant running locally via Ollama. Ask me anything.";
 
 export default function Home() {
   const [model, setModel] = useState(DEFAULT_MODEL);
@@ -25,18 +28,35 @@ export default function Home() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "system",
-      content:
-        "You are a helpful assistant running locally via Ollama. Ask me anything."
+      content: SYSTEM_PROMPT
     }
   ]);
   const [isSending, setIsSending] = useState(false);
   const [isLoadingModels, setIsLoadingModels] = useState(false);
+  const [context, setContext] = useState<number[] | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const hasConversation = useMemo(
+    () => messages.some((message) => message.role !== "system"),
+    [messages]
+  );
+
+  const availableModels = useMemo(() => {
+    if (!model) return models;
+    return models.includes(model) ? models : [model, ...models];
+  }, [model, models]);
 
   const cleanedMessages = useMemo(
     () => messages.filter((message) => message.content.trim().length > 0),
     [messages]
   );
+
+  const buildPrompt = (userMessage: string) => {
+    const header = context
+      ? ""
+      : `System: ${SYSTEM_PROMPT}\n\n`;
+    return `${header}User: ${userMessage}\nAssistant:`;
+  };
 
   const sendMessage = async () => {
     const trimmed = input.trim();
@@ -52,21 +72,26 @@ export default function Home() {
     setStatus("Thinking...");
 
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model: model.trim() || DEFAULT_MODEL,
-          messages: nextMessages
+          prompt: buildPrompt(trimmed),
+          context
         })
       });
 
       const data = (await response.json()) as ChatResponse;
-      if (!response.ok || data.error || !data.message) {
+      if (!response.ok || data.error || !data.response) {
         throw new Error(data.error || "Ollama request failed.");
       }
 
-      setMessages([...nextMessages, data.message]);
+      setMessages([
+        ...nextMessages,
+        { role: "assistant", content: data.response }
+      ]);
+      setContext(data.context ?? null);
       setStatus("Ready");
     } catch (error) {
       setStatus(
@@ -83,6 +108,13 @@ export default function Home() {
     }
   };
 
+  const resetChat = () => {
+    setMessages([{ role: "system", content: SYSTEM_PROMPT }]);
+    setContext(null);
+    setInput("");
+    setStatus("Ready");
+  };
+
   const loadModels = async () => {
     setIsLoadingModels(true);
     try {
@@ -92,7 +124,7 @@ export default function Home() {
         throw new Error(data.error || "Failed to load models.");
       }
       setModels(data.models);
-      if (!data.models.includes(model) && data.models.length > 0) {
+      if (!data.models.includes(model) && data.models.length > 0 && !hasConversation) {
         setModel(data.models[0]);
       }
     } catch (error) {
@@ -123,12 +155,12 @@ export default function Home() {
             id="model"
             value={model}
             onChange={(event) => setModel(event.target.value)}
-            disabled={isLoadingModels || models.length === 0}
+            disabled={isLoadingModels || availableModels.length === 0 || hasConversation}
           >
-            {models.length === 0 ? (
+            {availableModels.length === 0 ? (
               <option value={DEFAULT_MODEL}>No models found</option>
             ) : (
-              models.map((modelName) => (
+              availableModels.map((modelName) => (
                 <option key={modelName} value={modelName}>
                   {modelName}
                 </option>
@@ -143,8 +175,16 @@ export default function Home() {
           >
             {isLoadingModels ? "Refreshing" : "Refresh"}
           </button>
+          <button type="button" className="ghost" onClick={resetChat}>
+            Reset chat
+          </button>
           <span className="status">{status}</span>
         </div>
+        {hasConversation && (
+          <p className="helper">
+            Reset chat to switch models. Model context is not shared across models.
+          </p>
+        )}
 
         <div className="chat-window" ref={scrollRef}>
           {cleanedMessages.map((message, index) => (

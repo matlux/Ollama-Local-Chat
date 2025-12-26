@@ -203,6 +203,12 @@ p.lead {
   cursor: not-allowed;
 }
 
+.helper {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: #7a6045;
+}
+
 .status {
   font-size: 0.9rem;
   color: #7a6045;
